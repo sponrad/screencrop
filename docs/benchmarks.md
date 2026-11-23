@@ -67,6 +67,42 @@ two rows do not compare with the others.
 | hidpi-30 | 2600 × 1964, 30 fps | 30 Hz | 21 | 39.9% | 2.7% | 1255 MB |
 | lowres-30 | 1300 × 982, 30 fps | 30 Hz | 17 | 34.5% | 1.8% | 944 MB |
 
+## Other apps that redraw all the time
+
+A hot laptop during normal desktop use led to this check. Same machine, on
+the charger, many apps open. Each row averages 2-second `top` samples over
+20 to 30 seconds, with no input.
+
+| State | WindowServer CPU | ScreenCrop CPU |
+|---|---|---|
+| Crop on, 60 fps, all apps open | 52–60% | 7% |
+| Crop on, 30 fps | 50% | 4% |
+| Crop on, 15 fps | 48% | 2% |
+| Crop off, all apps open | 38–40% | — |
+| Crop off, all apps hidden except the terminal | 2.8% | — |
+| Crop off, only Notes shown | 31.6% | — |
+| Crop off, Notes and Docker Desktop closed | 4.4% | — |
+| Crop on, Notes and Docker Desktop closed | 6.9% | 0.5% |
+
+Findings:
+
+- Notes kept WindowServer busy all the time. The open note had only a table
+  of text and links, no GIF or video. Each of the other 15 open apps, shown
+  alone, kept WindowServer at 1.9–5.6%.
+- The crop makes such redraws more expensive. Each redraw on the virtual
+  display causes a full-frame capture and a composite on the built-in
+  screen. With Notes open, the crop cost about 25 points of one core. With
+  Notes closed, it cost about 3 points, the same as the idle desktop above.
+- A lower capture frame rate barely helped. 60 to 15 fps saved about 7
+  points of WindowServer.
+- The Docker Desktop VM (`com.apple.Virtualization`) used about 34% of one
+  core by itself. It has no window, so it does not add to the crop cost, but
+  it adds heat.
+
+When the laptop gets hot with the crop on, look at WindowServer in Activity
+Monitor first. If it is high on a calm desktop, hide apps one at a time
+until it drops. The app that brings it back is the cause.
+
 ## Conclusions
 
 - During a game, the crop costs WindowServer about 38 points of one core.
