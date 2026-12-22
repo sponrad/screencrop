@@ -27,7 +27,7 @@ if [[ -n "${VERSION:-}" ]]; then
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$app/Contents/Info.plist"
 fi
 
-# A stable local identity keeps Screen Recording and Accessibility permissions across rebuilds.
+# A stable local identity keeps Accessibility permission across rebuilds.
 identity="ScreenCrop Local Signing"
 security find-certificate -c "$identity" >/dev/null 2>&1 || identity="-"
 codesign --force --sign "$identity" "$app"

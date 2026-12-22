@@ -6,14 +6,16 @@
 
 <p align="center">Use only the working part of a damaged MacBook screen.</p>
 
-ScreenCrop creates a virtual display that is the size of the working area and
-makes it the main display. It streams that display, pixel for pixel, into the
-top-left corner of the built-in screen and paints the rest black. The cursor
-stays on the virtual display.
+ScreenCrop checks app windows every two seconds. If a window crosses into the
+damaged part of the built-in screen, ScreenCrop moves it into the working
+area and shrinks it only when necessary. It uses macOS Accessibility and
+requires no screen recording, virtual display, or video overlay.
 
 ScreenCrop runs only while the built-in screen is the only display. When an
 external display connects, ScreenCrop pauses. When the external display
 disconnects, ScreenCrop starts again.
+
+For the differences between the virtual-display releases and v0.3.0, including full-screen behavior and upgrade instructions, see the [changelog](CHANGELOG.md).
 
 ## Install
 
@@ -56,14 +58,8 @@ open build/ScreenCrop.app --args --for 60
 
 ## Permissions
 
-ScreenCrop needs two permissions. Grant both in System Settings > Privacy &
-Security:
-
-- **Screen & System Audio Recording**, to capture the virtual display.
-- **Accessibility**, to move windows into the visible area.
-
-If a permission is missing, the crop stays off. After you grant both, quit the
-app and open it again.
+Grant **Accessibility** in System Settings > Privacy & Security so ScreenCrop
+can move and resize windows. After granting access, reopen the app.
 
 ### Keep permissions across rebuilds
 
@@ -82,14 +78,29 @@ certificate stops this. `build.sh` uses it when the keychain has it.
 ## Use
 
 - Press ⌃⌥⌘C to turn the crop on or off.
-- The ◧ menu bar item shows the state and has Quit.
-- When the crop starts, ScreenCrop moves the windows on the built-in screen
-  into the visible area. Full-screen windows stay where they are. To move the
-  windows again, click Gather Windows in the ◧ menu.
-- The ◧ menu sets the capture frame rate, 60 or 30 fps. 30 fps saves a little
-  GPU work. The virtual display stays at 60 Hz, so games keep full speed.
-- If ScreenCrop quits or crashes, macOS removes the virtual display and the
-  normal screen comes back.
+- Click **◧** or press **⌃⌥⌘M** to open the menu inside the working area.
+  It shows the time, battery charge, Wi-Fi, Bluetooth and Sound settings, and
+  **Open an App’s Menu Bar Item…** for app shortcuts exposed through Accessibility. Selecting an app item
+  reveals its native icon and asks the app to open its controls.
+- ScreenCrop reserves space to the right of ◧ and tucks icons to the left of
+  its divider away. To adjust the grouping, choose **Show Original Icons in Menu Bar**,
+  Command-drag icons to the left of **│**, then choose **Tuck Away App Icons**.
+  Showing original icons also gives access to icons whose apps omit Accessibility actions.
+  Apps control the placement of their own popovers.
+- Choose **Gather Windows** for an immediate check. ScreenCrop skips checks
+  during mouse drags and leaves hidden apps and minimized windows alone.
+- For games and other full-screen apps, choose windowed mode. Apps enforce
+  their own minimum window sizes, so some windows may only partially fit.
+- **End ScreenCrop**, quitting, and connecting an external display all release
+  the menu bar space. Windows that filled the available desktop immediately
+  before ScreenCrop resized them are enlarged to fill their current display.
+  A subsequent manual resize takes precedence. Restoration is tracked during
+  the current session. Native full-screen Spaces are left alone.
+- For graphical Emacs with a running local server and a bundled `emacsclient`,
+  ScreenCrop uses Emacs frame commands to fit windows and restore maximization.
+  It leaves native full-screen frames alone.
+- After an automatic pause, unplugging the external display resumes the crop.
+  After **End ScreenCrop**, choose **Start ScreenCrop** to resume.
 
 ## Settings
 
@@ -102,23 +113,6 @@ resolution.
 defaults write com.sponrad.ScreenCrop width -int 1300
 defaults write com.sponrad.ScreenCrop height -int 982
 ```
-
-## How it works
-
-- `CGVirtualDisplay`, a private CoreGraphics API, creates the virtual display
-  with a HiDPI mode.
-- ScreenCaptureKit captures that display. Each frame goes onto a layer in a
-  borderless window on the built-in screen.
-- The virtual display sits at the origin, so it is the main display. The
-  built-in screen touches it only at a corner, and a mouse event monitor moves
-  the cursor back if it reaches the built-in screen.
-- The Accessibility API moves other apps' windows from the built-in screen to
-  the virtual display.
-
-While the crop runs, WindowServer uses about 3% more of one CPU core on an
-idle desktop and about 38% more during a full-screen game. See
-[benchmarks](docs/benchmarks.md) for the measurements, and
-[alternatives](docs/alternatives.md) for the other approaches that were tried.
 
 ## License
 

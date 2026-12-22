@@ -1,5 +1,7 @@
 # Alternatives
 
+> Historical notes from the former virtual-display implementation.
+
 Other ways to use only the working part of a damaged screen, and why
 ScreenCrop does not use them. Tested on a 14-inch MacBook Pro (M4 Max) with
 macOS 26, with a dead strip along the right edge.

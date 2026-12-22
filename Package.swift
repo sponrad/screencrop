@@ -5,15 +5,9 @@ let package = Package(
     name: "ScreenCrop",
     platforms: [.macOS(.v14)],
     targets: [
-        .target(
-            name: "CVirtualDisplay",
-            linkerSettings: [.linkedFramework("CoreGraphics")]
-        ),
         .executableTarget(
             name: "ScreenCrop",
-            dependencies: ["CVirtualDisplay"],
             linkerSettings: [
-                .linkedFramework("ScreenCaptureKit"),
                 .linkedFramework("Carbon"),
             ]
         ),

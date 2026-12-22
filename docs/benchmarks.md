@@ -1,5 +1,7 @@
 # Benchmarks
 
+> Historical notes from the former virtual-display implementation.
+
 What ScreenCrop costs while it runs, measured on one machine.
 
 ## Setup
