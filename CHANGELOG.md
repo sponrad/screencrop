@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0 — Draw the healthy area
+
+Draw a rectangle around the working part of the built-in display and press Return to save it. ScreenCrop remembers all four edges and scales the selection when the resolution changes.
+
+The picker opens during setup when the built-in display is the only connected display. To redraw the rectangle later, choose **Adjust Healthy Area…** from the ◧ menu. Existing width and height settings carry over until you save a new selection.
+
 ## v0.3.0 — Fit windows to the healthy area
 
 ScreenCrop now checks window positions every two seconds and adjusts windows that overlap the damaged area. This removes the continuous display capture and compositing that made motion and games expensive in earlier releases. The [benchmark results](docs/benchmarks.md) cover the previous implementation.

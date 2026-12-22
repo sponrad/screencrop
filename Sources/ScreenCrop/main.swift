@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingMenu: Task<Void, Never>?
     private var wanted = true
     private var lastError: String?
+    private var picker: AreaPicker?
     private var openMenu: NSMenu?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -47,10 +48,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.setAccessibilityLabel("ScreenCrop")
         registerHotKeys { [weak self] id in
             DispatchQueue.main.async {
+                guard self?.picker == nil else { return }
                 if id == 1 { self?.toggle() } else { self?.showMenu() }
             }
         }
-        NotificationCenter.default.addObserver(self, selector: #selector(apply),
+        NotificationCenter.default.addObserver(self, selector: #selector(displaysChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
         if let window = item.button?.window {
             NotificationCenter.default.addObserver(self, selector: #selector(updateWidth),
@@ -81,10 +83,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSScreen.screens.first { $0.displayID == builtinDisplayID() }
     }
 
+    @objc private func displaysChanged() {
+        if let picker, externalConnected || builtin?.frame != picker.frame {
+            picker.orderOut(nil)
+            self.picker = nil
+        }
+        apply()
+    }
+
+    @objc private func adjustArea() {
+        guard picker == nil, !externalConnected, let screen = builtin else { return }
+        let size = screen.frame.size
+        let initial = HealthyArea.configured() ? HealthyArea.rect(in: size) : nil
+        let panel = AreaPicker(screen: screen, initial: initial) { [weak self] selection in
+            guard let self else { return }
+            self.picker?.orderOut(nil)
+            self.picker = nil
+            if let selection {
+                HealthyArea.save(selection, in: size)
+                self.crop.disable()
+            } else if !HealthyArea.configured() {
+                self.wanted = false
+            }
+            self.apply()
+        }
+        picker = panel
+        NSApp.activate(ignoringOtherApps: true)
+        panel.makeKeyAndOrderFront(nil)
+    }
+
     @objc private func apply() {
         lastError = nil
         if wanted && !externalConnected {
-            do { try crop.enable() } catch { lastError = error.localizedDescription }
+            if HealthyArea.configured() {
+                do { try crop.enable() } catch { lastError = error.localizedDescription }
+            } else {
+                adjustArea()
+            }
         } else {
             crop.disable()
         }
@@ -119,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var width = base
         if crop.isOn, let screen = builtin, let frame = item.button?.window?.frame,
            screen.frame.intersects(frame) {
-            let edge = screen.frame.minX + min(screen.frame.width, CGFloat(CropSize.fromDefaults().width))
+            let edge = screen.frame.minX + HealthyArea.rect(in: screen.frame.size).maxX
             width += max(0, frame.maxX - edge)
         }
         if abs(item.length - width) > 0.5 { item.length = width }
@@ -183,8 +218,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func presentMenu(extras: [MenuExtra]? = nil) {
         let screen = (crop.isOn ? builtin : item.button?.window?.screen) ?? NSScreen.main
         guard let screen else { return }
-        let edge = screen.frame.minX + (crop.isOn
-            ? min(CGFloat(CropSize.fromDefaults().width), screen.frame.width) : screen.frame.width)
+        let area = HealthyArea.configured() && screen.displayID == builtinDisplayID() && !externalConnected
+            ? HealthyArea.rect(in: screen.frame.size) : CGRect(origin: .zero, size: screen.frame.size)
+        let left = screen.frame.minX + area.minX
+        let edge = screen.frame.minX + area.maxX
         let menu = NSMenu()
         menu.autoenablesItems = false
         func add(_ title: String, _ action: Selector? = nil) -> NSMenuItem {
@@ -209,6 +246,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let header = NSMenuItem.sectionHeader(title: [now, MenuExtra.battery].compactMap { $0 }.joined(separator: "  ·  "))
             menu.addItem(header)
             _ = add(wanted ? "End ScreenCrop" : "Start ScreenCrop", #selector(toggle))
+            add("Adjust Healthy Area…", #selector(adjustArea)).isEnabled = !externalConnected && builtin != nil
             if crop.isOn {
                 add("Gather Windows", #selector(gatherWindows)).toolTip =
                     "Check now and move windows into the healthy area, shrinking them only if needed."
@@ -229,11 +267,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         // Anchor the entire menu inside the usable width, including when invoked by keyboard.
-        menu.minimumWidth = min(340, edge - screen.frame.minX)
-        let right = min(edge, max(screen.frame.minX + menu.size.width,
+        menu.minimumWidth = min(340, area.width)
+        let right = min(edge, max(left + menu.size.width,
                                   (item.button?.window?.frame.minX ?? edge) + NSStatusBar.system.thickness))
-        let origin = NSPoint(x: max(screen.frame.minX, right - menu.size.width - 6),
-                             y: screen.frame.maxY - NSStatusBar.system.thickness)
+        let origin = NSPoint(x: max(left, right - menu.size.width - 6),
+                             y: screen.frame.maxY - max(area.minY, NSStatusBar.system.thickness))
         openMenu = menu
         menu.popUp(positioning: nil, at: origin, in: nil)
         openMenu = nil

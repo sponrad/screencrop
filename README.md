@@ -104,15 +104,15 @@ certificate stops this. `build.sh` uses it when the keychain has it.
 
 ## Settings
 
-The working area is given in points and starts at the top-left corner. The
-default is 1300 × 982, which is the left part of a 14-inch MacBook Pro screen
-at its default resolution. Keep the built-in screen at that default
-resolution.
+On first launch with the built-in display alone, drag a rectangle around the
+part of the panel you can see, then press **Return**. Drag again to redraw
+or press **Escape** to cancel. ScreenCrop remembers all four edges and
+scales them when the display resolution changes.
 
-```bash
-defaults write com.sponrad.ScreenCrop width -int 1300
-defaults write com.sponrad.ScreenCrop height -int 982
-```
+Choose **Adjust Healthy Area…** from the ◧ menu to change the selection.
+If the physical menu bar is damaged, **⌃⌥⌘M** opens the menu inside the
+configured area. Existing Terminal width and height settings continue to
+work until you save a drawn selection.
 
 ## License
 

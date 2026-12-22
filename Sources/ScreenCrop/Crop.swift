@@ -31,19 +31,6 @@ func builtinDisplayID() -> CGDirectDisplayID? {
     onlineDisplays().first { CGDisplayIsBuiltin($0) != 0 }
 }
 
-/// Usable area of the built-in panel, in points, anchored at the top-left corner.
-struct CropSize {
-    let width: Int
-    let height: Int
-
-    static func fromDefaults() -> CropSize {
-        let defaults = UserDefaults.standard
-        let width = defaults.integer(forKey: "width")
-        let height = defaults.integer(forKey: "height")
-        return CropSize(width: width > 0 ? width : 1300, height: height > 0 ? height : 982)
-    }
-}
-
 @MainActor
 final class Crop {
     private var timer: Timer?
@@ -101,9 +88,7 @@ final class Crop {
               let screen = NSScreen.screens.first(where: { $0.displayID == id })
         else { return }
         let bounds = CGDisplayBounds(id)
-        let size = CropSize.fromDefaults()
-        let working = bounds.intersection(CGRect(origin: bounds.origin,
-            size: CGSize(width: size.width, height: size.height)))
+        let working = HealthyArea.rect(in: bounds.size).offsetBy(dx: bounds.minX, dy: bounds.minY)
         let available = Self.available(on: screen, bounds: bounds)
         let target = working.intersection(available)
         guard !target.isEmpty, working != bounds else { return }
